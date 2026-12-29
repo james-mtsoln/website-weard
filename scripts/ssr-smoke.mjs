@@ -40,6 +40,8 @@ try {
   assert.match(home.body, /"@type":"Organization"/);
   assert.doesNotMatch(home.body, /"ProfessionalService"/);
   assert.match(home.body, /alt="Amazon logo"/);
+  assert.match(home.body, /Powered by/);
+  assert.match(home.body, /href="https:\/\/www\.mtsoln\.com"/);
   console.log("PASS home SSR content, language, canonical and organisation schema");
 
   const creator = await html("/creators/alissa-eady");

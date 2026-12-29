@@ -4235,6 +4235,15 @@ function Footer({ onNav }) {
           <SiteLink to="terms" onNav={onNav} className="underline"><T text="Terms" /></SiteLink>
         </div>
       </div>
+      <div className="max-w-7xl mx-auto px-4 pb-5 text-center md:text-right text-[11px] tracking-[0.04em] text-neutral-400 dark:text-neutral-500">
+        Powered by{" "}
+        <a
+          href="https://www.mtsoln.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold transition-colors hover:text-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2"
+        >Mercury</a>
+      </div>
     </footer>);
 
 }
