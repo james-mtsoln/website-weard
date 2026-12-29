@@ -30,11 +30,12 @@ export default async function Page({ params, searchParams }) {
   if (route.page === "not-found") notFound();
   const query = await searchParams;
   const searchQuery = typeof query?.search === "string" ? query.search.slice(0, 120) : "";
+  const contactMode = query?.mode === "talent" ? "talent" : "default";
 
   return (
-    <NextIntlClientProvider locale={route.locale} messages={getMessages(route.locale)}>
+    <NextIntlClientProvider locale={route.locale} messages={getMessages(route.locale, route.page)}>
       <RouteStructuredData route={route} />
-      <App initialRoute={{ ...route, searchQuery }} />
+      <App initialRoute={{ ...route, searchQuery, contactMode }} />
     </NextIntlClientProvider>
   );
 }

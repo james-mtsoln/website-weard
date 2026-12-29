@@ -53,10 +53,10 @@ const commonZhHant = {
 };
 
 // English remains the source locale; Chinese catalogs cover the complete public UI.
-export const getMessages = (locale = "en") => ({
+export const getMessages = (locale = "en", page) => ({
   common: locale === "zh-hans" ? commonZhHans : locale === "zh-hant" ? commonZhHant : common,
   asiancy: ASIANCY_COPY[locale] || ASIANCY_COPY.en,
-  text: getTextTranslations(locale),
+  text: getTextTranslations(locale, page),
 });
 
 export { common as commonMessages };

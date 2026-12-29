@@ -37,7 +37,8 @@ try {
   assert.match(home.body, /Talent Management Agency/i);
   // Next's metadata serializer normalises the root URL by dropping the trailing slash.
   assert.match(home.body, /<link rel="canonical" href="https:\/\/weardmgmt\.com\/?"/);
-  assert.match(home.body, /"ProfessionalService"/);
+  assert.match(home.body, /"@type":"Organization"/);
+  assert.doesNotMatch(home.body, /"ProfessionalService"/);
   assert.match(home.body, /alt="Amazon logo"/);
   console.log("PASS home SSR content, language, canonical and organisation schema");
 
@@ -47,6 +48,25 @@ try {
   assert.match(creator.body, /"ProfilePage"/);
   assert.match(creator.body, /https:\/\/weardmgmt\.com\/og\/alissa-eady\.jpg/);
   console.log("PASS creator SSR content, ProfilePage schema and social image");
+
+  const about = await html("/about");
+  for (const copy of [
+    "Our roster is built on individuality, not volume.",
+    "Culture shapes what people find funny, interesting, relevant and worth sharing.",
+    "From positioning and partnerships to pricing, audience development and new markets",
+    "Creators, audiences and brands are increasingly global.",
+  ]) assert.ok(about.body.includes(copy), `Missing SSR About copy: ${copy}`);
+  console.log("PASS all About pillar content is present in initial HTML");
+
+  const family = await html("/creators/the-olive-tree-family");
+  assert.match(family.body, /"mainEntity":{"@type":"Organization"/);
+  assert.match(family.body, /https:\/\/www\.youtube\.com\/@theolivetreefamily/);
+  const rob = await html("/creators/very-british-problems");
+  assert.match(rob.body, /"mainEntity":{"@type":"Person"/);
+  assert.match(rob.body, /"name":"Rob"/);
+  assert.match(rob.body, /https:\/\/www\.youtube\.com\/@verybritishproblems/);
+  assert.match(rob.body, /https:\/\/www\.facebook\.com\/soverybritish/);
+  console.log("PASS creator entity types and complete verified social identities");
 
   const search = await html("/roster?search=Alissa");
   assert.equal(search.response.status, 200);
@@ -79,6 +99,7 @@ try {
   assert.match(traditional.body, /<html[^>]+lang="zh-Hant"/);
   assert.match(traditional.body, /關於我們/);
   assert.match(traditional.body, /文化/);
+  assert.match(traditional.body, /創作者、受眾與品牌，正日益走向全球。/);
   assert.match(traditional.body, /<link rel="canonical" href="https:\/\/weardmgmt\.com\/zh-hant\/about"/);
   console.log("PASS Traditional Chinese about SSR and metadata");
 
@@ -105,6 +126,21 @@ try {
   assert.match(missing.body, /noindex/);
   console.log("PASS real 404 status with noindex content");
 
+  const chineseMissing = await html("/zh-hans/not-a-real-page");
+  assert.equal(chineseMissing.response.status, 404);
+  // Next's initial streamed error shell has no lang attribute; verify the
+  // localized metadata and the complete streamed root-layout locale instead.
+  assert.match(chineseMissing.body, /找不到页面/);
+  assert.match(chineseMissing.body, /\\"lang\\":\\"zh-Hans\\"/);
+  assert.match(chineseMissing.body, /noindex/);
+  console.log("PASS localized Chinese 404 status, language and noindex");
+
+  const card = await html("/card");
+  assert.equal(card.response.status, 200);
+  assert.match(card.body, /aria-label="简体中文"[^>]+/);
+  assert.doesNotMatch(card.body, /href="\/zh-hans\/card"/);
+  console.log("PASS business-card alias language links use supported routes");
+
   const retired = await fetch(`${base}/brands`, { redirect: "manual" });
   assert.equal(retired.status, 308);
   assert.equal(retired.headers.get("location"), "/asiancy");
@@ -121,6 +157,7 @@ try {
   assert.match(sitemap.body, /https:\/\/weardmgmt\.com\/zh-hans\/about/);
   assert.match(sitemap.body, /https:\/\/weardmgmt\.com\/zh-hant\/creators\/alissa-eady/);
   assert.match(llms.body, /WEARD Management/);
+  assert.match(llms.body, /https:\/\/weardmgmt\.com\/llms-full\.txt/);
   console.log("PASS robots, complete sitemap and AI-readable summary");
 
   console.log("SSR smoke checks completed successfully.");

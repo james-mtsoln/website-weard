@@ -6,6 +6,7 @@ export function proxy(request) {
   const locale = localeFromPath(request.nextUrl.pathname);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-weard-html-lang", getHtmlLang(locale));
+  requestHeaders.set("x-weard-locale", locale);
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

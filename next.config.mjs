@@ -32,8 +32,20 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [70, 75, 80],
+  },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    const mediaCache = [
+      { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+    ];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      { source: "/media/:path*", headers: mediaCache },
+      { source: "/assets/:path*", headers: mediaCache },
+      { source: "/og/:path*", headers: mediaCache },
+    ];
   },
   async redirects() {
     return [

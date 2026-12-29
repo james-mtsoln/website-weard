@@ -20,7 +20,7 @@ test("Asiancy exposes a complete hreflang cluster and translated metadata", () =
   assert.equal(metadata.alternates.canonical, "https://weardmgmt.com/th/asiancy");
   assert.equal(metadata.alternates.languages["x-default"], "https://weardmgmt.com/asiancy");
   assert.equal(metadata.alternates.languages["zh-Hans"], "https://weardmgmt.com/zh-hans/asiancy");
-  assert.equal(metadata.openGraph.locale, "th");
+  assert.equal(metadata.openGraph.locale, "th_TH");
   assert.match(metadata.title, /Asiancy/);
 });
 

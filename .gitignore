@@ -1,3 +1,6 @@
+# OpenClaw local runtime caches
+.openclaw/
+
 # Logs
 logs
 *.log

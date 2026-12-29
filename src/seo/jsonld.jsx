@@ -14,7 +14,7 @@ const absolute = (path) => new URL(path, SITE_URL).href;
 const tr = (locale, value) => locale === "en" ? value : translateWithMap(value, getTextTranslations(locale));
 
 export const organization = {
-  "@type": ["Organization", "ProfessionalService"],
+  "@type": "Organization",
   "@id": ORGANIZATION_ID,
   name: "WEARD Management",
   legalName: "WEARD Management Limited",
@@ -22,6 +22,12 @@ export const organization = {
   logo: absolute("/icon-512.png"),
   image: absolute("/og-image.jpg"),
   email: "info@weardmgmt.com",
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "enquiries",
+    email: "info@weardmgmt.com",
+    url: absolute("/contact"),
+  },
   description: "Creator-first talent management agency connecting premium brands with diverse, multicultural and cross-cultural influencer talent.",
   areaServed: ["United Kingdom", "Asia", "APAC"],
   knowsAbout: [
@@ -66,17 +72,25 @@ const creatorUrl = (creator, locale = "en") => absolute(localizedPath(`/creators
 const creatorSameAs = (creator) => [
   creator.instagram && `https://www.instagram.com/${creator.instagram}/`,
   creator.tiktok && `https://www.tiktok.com/@${creator.tiktok}`,
+  creator.youtube,
+  creator.facebook,
 ].filter(Boolean);
 
 function creatorStructuredData(creator, route) {
   const stats = rosterStats.creators[creator.slug] || {};
   const url = creatorUrl(creator, route.locale);
-  const counter = (platform, count) => count && {
+  const counter = (platform, count, label = "followers") => count && {
     "@type": "InteractionCounter",
     interactionType: "https://schema.org/FollowAction",
     userInteractionCount: count,
-    description: `${platform} followers`,
+    description: `${platform} ${label}`,
   };
+  const entityType = creator.entityType || "Person";
+  const entityName = creator.entityName || creator.name;
+  const alternateName = [
+    creator.handle,
+    ...(entityName !== creator.name ? [creator.name] : []),
+  ].filter(Boolean);
   return [
     {
       "@type": "ProfilePage",
@@ -86,19 +100,23 @@ function creatorStructuredData(creator, route) {
       inLanguage: route.htmlLang,
       isPartOf: { "@id": WEBSITE_ID },
       mainEntity: {
-        "@type": "Person",
-        "@id": `${url}#person`,
-        name: creator.name,
-        alternateName: creator.handle,
+        "@type": entityType,
+        "@id": `${url}#${entityType === "Person" ? "person" : "organization"}`,
+        name: entityName,
+        alternateName,
         description: tr(route.locale, creator.summary),
         image: absolute(creator.image),
-        jobTitle: `${tr(route.locale, creator.category)} ${tr(route.locale, "creator")}`,
+        ...(entityType === "Person" ? {
+          jobTitle: `${tr(route.locale, creator.category)} ${tr(route.locale, "creator")}`,
+          memberOf: { "@id": ORGANIZATION_ID },
+        } : {}),
         url,
         sameAs: creatorSameAs(creator),
-        memberOf: { "@id": ORGANIZATION_ID },
         agentInteractionStatistic: [
           counter("Instagram", stats.instagram_followers),
           counter("TikTok", stats.tiktok_followers),
+          counter("YouTube", stats.youtube_subscribers, "subscribers"),
+          counter("Facebook", stats.facebook_followers),
         ].filter(Boolean),
       },
     },

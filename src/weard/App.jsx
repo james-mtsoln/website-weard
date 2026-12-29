@@ -2,15 +2,19 @@
 
 import { createPortal } from "react-dom";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence, LazyMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useLocale, useMessages, useTranslations } from "next-intl";
 import ROSTER_STATS from "./roster-stats.json";
 import { ASIANCY_COPY, ASIANCY_LANGS } from "./asiancy-i18n.js";
 import { PAGE_PATHS, isChineseLocale, localizedPath, siteLocale } from "./routes.js";
 import { T, TranslationProvider, useText } from "../i18n/T.jsx";
+import { PRIVACY_POLICY_LAST_UPDATED } from "../seo/content.js";
 import { Instagram, Mail, ArrowRight, ArrowUp, Menu, X, Youtube, UploadCloud, ShieldCheck } from "lucide-react";
 // Simple TikTok icon (outline) to match lucide style
+const loadMotionFeatures = () => import("./motion-features.js").then((module) => module.default);
+
 const TikTokIcon = ({ size = 16, className = "" }) =>
 <svg
   xmlns="http://www.w3.org/2000/svg"
@@ -134,6 +138,10 @@ const getSafeExternalUrl = (url) => {
     return undefined;
   }
 };
+
+const shouldAvoidVideo = () => typeof window !== "undefined" && (
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData
+);
 
 const normalizeTextField = (value, maxLength = 1200) =>
 String(value || "").
@@ -970,6 +978,7 @@ const useShortlist = () => React.useContext(ShortlistContext);
 const listNames = (names) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 function ShortlistButton({ creator, className = "" }) {
+  const tr = useText();
   const { has, toggle } = useShortlist();
   const on = has(creator);
   const name = creator.rosterName || creator.name;
@@ -978,7 +987,7 @@ function ShortlistButton({ creator, className = "" }) {
       type="button"
       onClick={(e) => {e.preventDefault();e.stopPropagation();toggle(creator);}}
       aria-pressed={on}
-      aria-label={on ? `Remove ${name} from your shortlist` : `Add ${name} to your shortlist`}
+      aria-label={on ? tr("Remove ${name} from your shortlist", { name }) : tr("Add ${name} to your shortlist", { name })}
       className={cn("shortlist-toggle", on && "is-on", className)}
     >
       <span aria-hidden="true"><T>{on ? "✓" : "+"}</T></span> <T>{on ? "Shortlisted" : "Shortlist"}</T>
@@ -987,11 +996,12 @@ function ShortlistButton({ creator, className = "" }) {
 }
 
 function ShortlistBar({ creators, onEnquire }) {
+  const tr = useText();
   const { slugs, toggle, clear } = useShortlist();
   const picked = slugs.map((slug) => creators.find((c) => creatorSlug(c) === slug)).filter(Boolean);
   if (!picked.length) return null;
   return (
-    <div className="shortlist-bar" role="region" aria-label="Your shortlist">
+    <div className="shortlist-bar" role="region" aria-label={tr("Your shortlist")}>
       <div className="shortlist-bar__inner">
         <div className="shortlist-bar__people">
           <span className="shortlist-bar__label"><T text="Your shortlist · " /><T>{picked.length}</T></span>
@@ -1000,7 +1010,7 @@ function ShortlistBar({ creators, onEnquire }) {
               <li key={creatorSlug(c)}>
                 <img src={c.photo || c.profile_image} alt="" />
                 <span><T>{c.rosterName || c.name}</T></span>
-                <button type="button" onClick={() => toggle(c)} aria-label={`Remove ${c.name}`}><X size={12} /></button>
+                <button type="button" onClick={() => toggle(c)} aria-label={tr("Remove ${c.name}", { "c.name": c.name })}><X size={12} /></button>
               </li>
               )}</T>
           </ul>
@@ -1029,7 +1039,7 @@ export default function App({ initialRoute: serverRoute }) {
   const [enquiryCreator, setEnquiryCreator] = useState("");
   const [enquiryList, setEnquiryList] = useState([]);
   const [asiancyLang, setAsiancyLang] = useState(route.asiancyLang || "en");
-  const [contactMode, setContactMode] = useState("default");
+  const [contactMode, setContactMode] = useState(route.contactMode || "default");
   const [shortlist, setShortlist] = useState([]);
   useEffect(() => {
     try {
@@ -1058,7 +1068,8 @@ export default function App({ initialRoute: serverRoute }) {
     const targetLocale = k === "asiancy" ?
     options.lang || (isChineseLocale(route.locale) ? route.locale : "en") :
     siteLocale(route.locale);
-    const path = localizedPath(basePath, targetLocale);
+    let path = localizedPath(basePath, targetLocale);
+    if (k === "contact" && options.mode === "talent") path += "?mode=talent";
     setActivePage(k);
     if (k !== "profile") setSelectedCreator(null);
     if (k === "asiancy") setAsiancyLang(targetLocale);
@@ -1092,9 +1103,10 @@ export default function App({ initialRoute: serverRoute }) {
     setActivePage(route.page);
     setSelectedCreator(creators.find((creator) => creatorSlug(creator) === route.creatorSlug) || null);
     setAsiancyLang(route.asiancyLang || "en");
+    setContactMode(route.contactMode || "default");
     setMenuOpen(false);
     document.documentElement.lang = route.htmlLang || "en-GB";
-  }, [route.page, route.creatorSlug, route.asiancyLang, route.htmlLang, route.path]);
+  }, [route.page, route.creatorSlug, route.asiancyLang, route.htmlLang, route.path, route.contactMode]);
 
   useEffect(() => {
     if (cookieConsent !== "accepted") return;
@@ -1110,6 +1122,7 @@ export default function App({ initialRoute: serverRoute }) {
 
   return (
     <TranslationProvider>
+    <LazyMotion features={loadMotionFeatures} strict>
     <ShortlistContext.Provider value={shortlistValue}>
     <div id="root" className={cn("min-h-screen bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 transition-colors", shortlist.length > 0 && activePage !== "contact" && "has-shortlist")}>
       <a className="skip-link" href="#main-content"><T text=" Skip to content " />
@@ -1120,49 +1133,49 @@ export default function App({ initialRoute: serverRoute }) {
       <main id="main-content" tabIndex={-1}>
         <AnimatePresence mode="wait">
           <T>{activePage === "home" &&
-                <motion.section key="home" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                <m.section key="home" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
               <Home onExploreRoster={() => navigate("roster")} onWorkWithUs={() => navigate("contact")} onNav={navigate} />
-            </motion.section>}</T>
+            </m.section>}</T>
 
           <T>{activePage === "about" &&
-                <motion.section key="about" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                <m.section key="about" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
               <About onNav={navigate} />
-            </motion.section>}</T>
+            </m.section>}</T>
 
           <T>{activePage === "roster" &&
-                <motion.section key="roster" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                <m.section key="roster" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
               <Roster creators={creators.filter((c) => !HIDDEN_FROM_ROSTER.includes(creatorSlug(c)))} onNav={navigate} initialSearch={route.searchQuery || ""} />
-            </motion.section>}</T>
+            </m.section>}</T>
 
           <T>{activePage === "contact" &&
-                <motion.section key="contact" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                <m.section key="contact" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
               <Contact
                     key={`${contactMode}-${enquiryCreator}-${enquiryList.join("|")}`}
                     creatorName={enquiryList.length ? listNames(enquiryList) : enquiryCreator}
                     creatorNames={enquiryList}
                     initialMode={contactMode}
                   />
-            </motion.section>}</T>
+            </m.section>}</T>
 
           <T>{activePage === "asiancy" &&
-                <motion.section key="asiancy" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <Asiancy onNav={navigate} lang={asiancyLang} onLang={(code) => navigate("asiancy", { lang: code, path: ASIANCY_LANGS.find((l) => l.code === code).path })} />
-            </motion.section>}</T>
+                <m.section key="asiancy" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <Asiancy onNav={navigate} lang={asiancyLang} onLang={(code) => navigate("asiancy", { lang: code })} />
+            </m.section>}</T>
 
           <T>{activePage === "privacy" &&
-                <motion.section
+                <m.section
                   key="privacy" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
                 >
     <PrivacyPolicy />
-  </motion.section>}</T>
+  </m.section>}</T>
 
           <T>{activePage === "terms" &&
-                <motion.section key="terms" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <m.section key="terms" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <Terms />
-            </motion.section>}</T>
+            </m.section>}</T>
 
           <T>{activePage === "profile" &&
-                <motion.section
+                <m.section
                   key="profile"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1174,12 +1187,12 @@ export default function App({ initialRoute: serverRoute }) {
                     onEnquire={(creatorName) => navigate("contact", { creatorName })}
                     onJoin={() => navigate("contact", { mode: "talent" })}
                   />
-  </motion.section>}</T>
+  </m.section>}</T>
 
           <T>{activePage === "not-found" &&
-                <motion.section key="not-found" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                <m.section key="not-found" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
               <NotFound onNav={navigate} />
-            </motion.section>}</T>
+            </m.section>}</T>
 
         </AnimatePresence>
       </main>
@@ -1229,6 +1242,7 @@ export default function App({ initialRoute: serverRoute }) {
       <Footer onNav={navigate} />
     </div>
     </ShortlistContext.Provider>
+    </LazyMotion>
     </TranslationProvider>);
 
 }
@@ -1246,7 +1260,7 @@ function LocaleSwitcher({ route, mobile = false }) {
       <T>{locales.map((item) =>
         <a
           key={item.code}
-          href={localizedPath(route.basePath || "/", item.code)}
+          href={localizedPath(route.path === "/card" ? "/" : route.basePath || "/", item.code)}
           hrefLang={item.code === "en" ? "en-GB" : item.code === "zh-hans" ? "zh-Hans" : "zh-Hant"}
           lang={item.code === "en" ? "en-GB" : item.code === "zh-hans" ? "zh-Hans" : "zh-Hant"}
           aria-label={item.language}
@@ -1389,7 +1403,7 @@ function Header({ route, onNav, active, menuOpen, setMenuOpen }) {
       </div>
       <T>{typeof document !== "undefined" && createPortal(<AnimatePresence>
         <T>{menuOpen &&
-            <motion.div
+            <m.div
               key="drawer"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
@@ -1440,7 +1454,7 @@ function Header({ route, onNav, active, menuOpen, setMenuOpen }) {
               </SiteLink>
             </div>
             <LocaleSwitcher route={route} mobile />
-          </motion.div>}</T>
+          </m.div>}</T>
 
       </AnimatePresence>, document.body)}</T>
     </header>);
@@ -1488,13 +1502,26 @@ function CreatorProfile({ creator, onBack, onEnquire, onJoin }) {
   const mediaVideoRef = useRef(null);
   const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
   const [videoUnavailable, setVideoUnavailable] = useState(false);
+  const [isVideoPaused, setIsVideoPaused] = useState(false);
   useEffect(() => {
-    if (mediaInView && video) setShouldLoadVideo(true);
+    if (mediaInView && video && !shouldAvoidVideo()) setShouldLoadVideo(true);
   }, [mediaInView, video]);
   useEffect(() => {
-    if (!shouldLoadVideo || !mediaInView || !video || videoUnavailable) return;
-    mediaVideoRef.current?.play().catch(() => {});
-  }, [shouldLoadVideo, mediaInView, video, videoUnavailable]);
+    if (!shouldLoadVideo || !mediaInView || !video || videoUnavailable || shouldAvoidVideo()) return;
+    if (isVideoPaused) mediaVideoRef.current?.pause();
+    else mediaVideoRef.current?.play().catch(() => {});
+  }, [shouldLoadVideo, mediaInView, video, videoUnavailable, isVideoPaused]);
+  const toggleProfileVideo = () => {
+    const element = mediaVideoRef.current;
+    if (!element) return;
+    if (element.paused) {
+      element.play().catch(() => {});
+      setIsVideoPaused(false);
+    } else {
+      element.pause();
+      setIsVideoPaused(true);
+    }
+  };
 
   const ig = cleanNum(instagram_followers) ?? 0;
   const tt = cleanNum(tiktok_followers) ?? 0;
@@ -1600,9 +1627,11 @@ function CreatorProfile({ creator, onBack, onEnquire, onJoin }) {
             className="relative overflow-hidden rounded-[2rem] bg-neutral-100/80 dark:bg-neutral-900/90 shadow-[0_30px_80px_-40px_rgba(17,24,39,0.55)]"
           >
             <div className="relative aspect-[4/5] sm:aspect-[3/4]">
-              <img
+              <Image
                 src={photo || creator.profile_image}
                 alt={`${name} - WEARD Management creator`}
+                fill
+                quality={80}
                 className="absolute inset-0 h-full w-full object-cover scale-[1.01] transition-transform duration-[1200ms] group-hover:scale-[1.04]"
                 loading="lazy"
                 decoding="async"
@@ -1621,6 +1650,13 @@ function CreatorProfile({ creator, onBack, onEnquire, onJoin }) {
                   className="absolute inset-0 h-full w-full object-cover opacity-100 transition duration-700 ease-out hover:scale-[1.03]"
                   onError={() => setVideoUnavailable(true)}
                 />}</T>
+              <T>{video && shouldLoadVideo && !videoUnavailable &&
+                <button
+                  type="button"
+                  onClick={toggleProfileVideo}
+                  className="absolute right-4 top-4 z-10 rounded-full bg-black/65 px-3 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/85 focus:outline-none focus:ring-2 focus:ring-white"
+                  aria-label={isVideoPaused ? tr("Play video") : tr("Pause video")}
+                ><T>{isVideoPaused ? tr("Play") : tr("Pause")}</T></button>}</T>
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/45 via-black/15 to-transparent" />
               {/* phones: name sits on the photo so it's visible without scrolling */}
@@ -1885,7 +1921,7 @@ function CreatorProfile({ creator, onBack, onEnquire, onJoin }) {
       <T>{onJoin &&
         <div className="profile-join">
           <p><strong><T text="Are you a creator?" /></strong><T text=" Tell us about you and what you want to build next." /></p>
-          <a href={localizedPath("/contact", siteLocale(locale))} onClick={(e) => {if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;e.preventDefault();onJoin();}}><T text=" Join the roster " />
+          <a href={`${localizedPath("/contact", siteLocale(locale))}?mode=talent`} onClick={(e) => {if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;e.preventDefault();onJoin();}}><T text=" Join the roster " />
             <ArrowRight size={16} />
           </a>
         </div>}</T>
@@ -1894,10 +1930,11 @@ function CreatorProfile({ creator, onBack, onEnquire, onJoin }) {
 
 }
 
-function SiteLink({ to, onNav, className, children }) {
+function SiteLink({ to, onNav, className, children, navOptions = {}, ...linkProps }) {
   const locale = useLocale();
   const basePath = PAGE_PATHS[to] || to;
-  const href = localizedPath(basePath, to === "asiancy" ? locale : siteLocale(locale));
+  const baseHref = localizedPath(basePath, to === "asiancy" ? locale : siteLocale(locale));
+  const href = navOptions.mode === "talent" ? `${baseHref}?mode=talent` : baseHref;
   const pageKey = PAGE_PATHS[to] ?
   to :
   Object.entries(PAGE_PATHS).find(([, path]) => path === href)?.[0];
@@ -1908,9 +1945,10 @@ function SiteLink({ to, onNav, className, children }) {
         if (!onNav || !pageKey) return;
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        onNav(pageKey);
+        onNav(pageKey, navOptions);
       }}
       className={className}
+      {...linkProps}
     >
       <T>{children}</T>
     </a>);
@@ -1967,7 +2005,7 @@ function Asiancy({ onNav, lang = "en", onLang }) {
             </a>
             )}</T>
         </nav>
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
@@ -1983,7 +2021,7 @@ function Asiancy({ onNav, lang = "en", onLang }) {
               <button type="button" onClick={() => onNav("contact")}><T>{t.introCta}</T> <ArrowRight size={16} /></button>
             </div>
           </div>
-        </motion.div>
+        </m.div>
 
         <div className="asiancy-ticker">
           <div><T>{t.ticker.map((item, i) => <React.Fragment key={item}><T>{i > 0 && <i><T text="✦" /></i>}</T><span><T>{item}</T></span></React.Fragment>)}</T></div>
@@ -2014,7 +2052,7 @@ function Asiancy({ onNav, lang = "en", onLang }) {
 
         <div className="asiancy-services">
           <T>{services.map(([number, title, body], index) =>
-            <motion.article
+            <m.article
               key={number}
               initial={{ opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -2025,11 +2063,11 @@ function Asiancy({ onNav, lang = "en", onLang }) {
               <span><T>{number}</T></span>
               <h3><T>{title}</T></h3>
               <p><T>{body}</T></p>
-            </motion.article>
+            </m.article>
             )}</T>
         </div>
 
-        <motion.section
+        <m.section
           className="asiancy-deliverables"
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -2046,9 +2084,9 @@ function Asiancy({ onNav, lang = "en", onLang }) {
               <T>{campaignServices.map((service) => <li key={service}><T>{service}</T></li>)}</T>
             </ul>
           </div>
-        </motion.section>
+        </m.section>
 
-        <motion.section
+        <m.section
           className="asiancy-deliverables"
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -2065,7 +2103,7 @@ function Asiancy({ onNav, lang = "en", onLang }) {
               <T>{deliverables.map((deliverable) => <li key={deliverable}><T>{deliverable}</T></li>)}</T>
             </ul>
           </div>
-        </motion.section>
+        </m.section>
 
         <div className="asiancy-playbook">
           <div className="asiancy-playbook__head">
@@ -2074,9 +2112,9 @@ function Asiancy({ onNav, lang = "en", onLang }) {
           </div>
           <div className="asiancy-steps">
             <T>{steps.map(([eyebrow, title, body], index) =>
-              <motion.article key={eyebrow} initial={{ opacity: 0, x: 24 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: index * .08 }}>
+              <m.article key={eyebrow} initial={{ opacity: 0, x: 24 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: index * .08 }}>
                 <span><T>{eyebrow}</T></span><h3><T>{title}</T></h3><p><T>{body}</T></p>
-              </motion.article>
+              </m.article>
               )}</T>
           </div>
         </div>
@@ -2226,7 +2264,7 @@ function SpotlightCard({ creator, index }) {
   const name = creator.rosterName || creator.name;
   const play = () => {
     const v = videoRef.current;
-    if (!v || !creator.video) return;
+    if (!v || !creator.video || shouldAvoidVideo()) return;
     if (!v.src) v.src = creator.video;
     v.play().catch(() => {});
   };
@@ -2244,7 +2282,7 @@ function SpotlightCard({ creator, index }) {
       onClick={() => window.weardOpenProfile?.(creator)}
       aria-label={`${creator.name}: ${shortFormat(count)} ${platform} followers. View profile`}
     >
-      <img src={creator.photo || creator.profile_image} alt="" loading="lazy" decoding="async" />
+      <Image src={creator.photo || creator.profile_image} alt="" fill sizes="(max-width: 640px) 38vw, 190px" quality={70} loading="lazy" decoding="async" />
       <T>{creator.video && <video ref={videoRef} muted loop playsInline preload="none" aria-hidden="true" />}</T>
       <span className="spotlight-card__shade" aria-hidden="true" />
       <span className="spotlight-card__count" aria-hidden="true">
@@ -2286,8 +2324,7 @@ function RosterSpotlight({ onExploreRoster }) {
 function HeroCarousel({ onExploreRoster, onWorkWithUs }) {
   const trackRefs = useRef([]);
   const containerRef = useRef(null);
-  const [shuffleSeed, setShuffleSeed] = useState(0);
-  useEffect(() => setShuffleSeed(Math.floor(Math.random() * 10_000)), []);
+  const shuffleSeed = 0;
   const baseOrder = useMemo(() => shuffleWithSeed(HERO_VIDEOS, shuffleSeed), [shuffleSeed]);
   const laneOrders = useMemo(
     () => HERO_LANES.map((_, laneIndex) =>
@@ -2482,7 +2519,7 @@ function RotatingWords({ words }) {
   return (
     <span className="inline-block ml-2">
       <AnimatePresence mode="wait">
-        <motion.span
+        <m.span
           key={i}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2491,7 +2528,7 @@ function RotatingWords({ words }) {
           className={TEXT_GRAD}
         >
           <T>{words[i]}</T>
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </span>);
 
@@ -2579,10 +2616,10 @@ function About({ onNav }) {
                   <span className="pillars-ui__name"><T>{pillar.title}</T></span>
                   <span className="pillars-ui__sub"><T>{pillar.subtitle}</T></span>
                 </button>
-                <T>{open &&
-                    <motion.article
+                <m.article
                       key={pillar.label}
                       id={`pillar-panel-${i}`}
+                      hidden={!open}
                       role="region"
                       aria-labelledby={`pillar-tab-${i}`}
                       className="pillars-ui__panel"
@@ -2602,7 +2639,7 @@ function About({ onNav }) {
                       >
                       <T>{i + 1 < pillars.length ? tr("Next: ${pillars[i + 1].title}", { "pillars[i + 1].title": tr(pillars[i + 1].title) }) : tr("Back to ${pillars[0].title}", { "pillars[0].title": tr(pillars[0].title) })}</T> <ArrowRight size={16} />
                     </button>
-                  </motion.article>}</T>
+                  </m.article>
 
               </React.Fragment>);
 
@@ -2971,9 +3008,9 @@ function Roster({ creators, onNav, initialSearch = "" }) {
 
       <p className="relative z-10 mt-3 text-sm text-neutral-500 dark:text-neutral-400">{tr(filtered.length === 1 ? "Showing ${filtered.length} creator." : "Showing ${filtered.length} creators.", { "filtered.length": filtered.length })}</p>
 
-      <motion.div layout className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-3 relative z-10">
+      <m.div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-3 relative z-10">
   <T>{filtered.map((p) =>
-          <motion.div
+          <m.div
             key={p.name}
             initial={{ opacity: 0, y: 8 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -2982,7 +3019,7 @@ function Roster({ creators, onNav, initialSearch = "" }) {
             className="h-full"
           >
       <CreatorCard p={p} />
-    </motion.div>
+    </m.div>
           )}</T>
 
         {/* Invite tile */}
@@ -2998,11 +3035,12 @@ function Roster({ creators, onNav, initialSearch = "" }) {
             to="contact"
             onNav={onNav}
             className="mt-6 inline-flex items-center gap-2 text-sm underline"
+            navOptions={{ mode: "talent" }}
           ><T text=" Submit your profile " />
             <ArrowRight size={14} />
           </SiteLink>
         </div>
-      </motion.div>
+      </m.div>
       <T>{filtered.length === 0 &&
         <p className="mt-4 text-sm text-neutral-500 dark:text-neutral-400"><T text=" No creators match this search. " />
 
@@ -3018,6 +3056,7 @@ function FilterPill({ active, onClick, children }) {
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
         "min-h-[44px] rounded-full border px-4 py-2 text-sm transition focus:outline-none focus:ring-2 focus:ring-indigo-500",
         active ? cn("text-white", GRADIENT, "border-transparent") : "border-neutral-300 dark:border-neutral-700"
@@ -3095,7 +3134,7 @@ function CreatorCard({ p }) {
   const locale = useLocale();
   const avatar =
   p.profile_image ||
-  `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(p.name)}&backgroundType=gradientLinear`;
+  "/og-image.jpg";
   const hasVideo = Boolean(p.video);
   const videoRef = useRef(null);
   const [mediaRef] = useInView({ rootMargin: "180px" });
@@ -3163,9 +3202,11 @@ function CreatorCard({ p }) {
         onBlur={handleLeave}
       >
         {/* Base photo */}
-        <img
+        <Image
           src={p.photo || avatar}
           alt={`${p.name} - WEARD Management creator`}
+          fill
+          quality={75}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
           decoding="async"
@@ -3379,8 +3420,8 @@ function LogoCarousel({ rowHeight = 76 }) {
 
 function PrivacyPolicy() {
   const locale = useLocale();
-  const updated = new Date().toLocaleDateString(locale === "zh-hans" ? "zh-CN" : locale === "zh-hant" ? "zh-HK" : "en-GB", {
-    day: "2-digit", month: "long", year: "numeric"
+  const updated = new Date(`${PRIVACY_POLICY_LAST_UPDATED}T00:00:00Z`).toLocaleDateString(locale === "zh-hans" ? "zh-CN" : locale === "zh-hant" ? "zh-HK" : "en-GB", {
+    day: "2-digit", month: "long", year: "numeric", timeZone: "UTC"
   });
 
   return (

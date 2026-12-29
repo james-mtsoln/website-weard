@@ -10,6 +10,7 @@
     "preview": "next start",
     "test": "node --test scripts/contact.test.mjs scripts/routes.test.mjs scripts/seo.test.mjs",
     "test:ssr": "node scripts/ssr-smoke.mjs",
+    "test:site": "node scripts/site-qa.mjs",
     "test:browser": "node scripts/browser-smoke.mjs"
   },
   "dependencies": {

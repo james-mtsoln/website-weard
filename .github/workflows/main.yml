@@ -40,3 +40,6 @@ jobs:
 
       - name: Server-rendered HTML smoke tests
         run: npm run test:ssr
+
+      - name: Full indexed-site QA
+        run: npm run test:site

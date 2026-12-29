@@ -65,6 +65,9 @@ const openGraphLocale = (htmlLang = "en-GB") => ({
   "en-GB": "en_GB",
   "zh-Hans": "zh_CN",
   "zh-Hant": "zh_HK",
+  th: "th_TH",
+  ja: "ja_JP",
+  ko: "ko_KR",
 }[htmlLang] || htmlLang.replace("-", "_"));
 
 const tr = (locale, value) => locale === "en" ? value : translateWithMap(value, getTextTranslations(locale));
@@ -86,13 +89,13 @@ const social = ({ title, description, url, htmlLang, image = DEFAULT_IMAGE, alt 
     description,
     siteName: "WEARD Management",
     locale: openGraphLocale(htmlLang),
-    images: [{ url: absolute(image), alt }],
+    images: [{ url: absolute(image), alt, width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: [{ url: absolute(image), alt }],
+    images: [{ url: absolute(image), alt, width: 1200, height: 630 }],
     site: "@weardmgmt",
   },
 });
@@ -149,7 +152,17 @@ export function buildPageMetadata(route) {
     title: meta.title,
     description: meta.description,
     alternates: route.page === "not-found" ? { canonical: url } : siteAlternates(alternateBasePath, locale),
-    robots: route.page === "not-found" ? { index: false, follow: true } : { index: true, follow: true },
+    robots: route.page === "not-found" ? { index: false, follow: true } : {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     ...social({ title: meta.title, description: meta.description, url, htmlLang: route.htmlLang }),
   };
 }

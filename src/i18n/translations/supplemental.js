@@ -21,6 +21,10 @@ export default {
     "explains how we collect and use personal information and how our optional analytics technologies operate.": "说明我们如何收集和使用个人信息，以及可选分析技术如何运作。",
     "Questions about these terms may be sent to": "有关本条款的问题可发送至",
     "Send us a note at": "请发送电子邮件至",
+    "Play": "播放",
+    "Pause": "暂停",
+    "Play video": "播放视频",
+    "Pause video": "暂停视频",
   },
   "zh-hant": {
     "Language": "語言",
@@ -44,5 +48,9 @@ export default {
     "explains how we collect and use personal information and how our optional analytics technologies operate.": "說明我們如何收集及使用個人資料，以及可選分析技術如何運作。",
     "Questions about these terms may be sent to": "有關本條款的問題可發送至",
     "Send us a note at": "請發送電郵至",
+    "Play": "播放",
+    "Pause": "暫停",
+    "Play video": "播放影片",
+    "Pause video": "暫停影片",
   },
 };

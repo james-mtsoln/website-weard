@@ -27,7 +27,17 @@ export const metadata = {
   },
   manifest: "/site.webmanifest",
   referrer: "strict-origin-when-cross-origin",
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export const viewport = {

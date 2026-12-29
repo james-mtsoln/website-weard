@@ -113,10 +113,11 @@ The visitor's email app opens a draft; the site does not claim the message was s
 npm test
 npm run build
 npm run test:ssr
+npm run test:site
 npm run test:browser
 ```
 
-`npm test` covers contact validation, English/Chinese route resolution, canonical URLs, hreflang and translated social metadata. `npm run test:ssr` starts the production build and verifies raw SSR HTML, Chinese creator/form/legal content, status codes, redirects, structured data and crawler files. The browser suite checks mobile keyboard navigation, required fields, mocked success/failure states, creator navigation, English/Chinese accessibility and horizontal overflow at 390px and 1280px. It mocks Formspree and never sends email.
+`npm test` covers contact validation, English/Chinese route resolution, canonical URLs, hreflang and translated social metadata. `npm run test:ssr` starts the production build and verifies raw SSR HTML, Chinese creator/form/legal content, status codes, redirects, structured data and crawler files. `npm run test:site` crawls every indexed URL and checks JSON-LD, social previews, responsive images, caching and LLM discovery files. The browser suite checks mobile keyboard navigation, required fields, mocked success/failure states, creator navigation, English/Chinese accessibility and horizontal overflow at 390px and 1280px. It mocks Formspree and never sends email.
 
 Install Chromium or set `CHROMIUM_PATH` to an existing Chromium/Chrome executable before running the browser suite.
 
