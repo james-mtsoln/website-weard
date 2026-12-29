@@ -900,7 +900,7 @@ body.weard-loading {
   max-height: min(40px, calc(var(--logo-row-height, 56px) - 32px));
   object-fit: contain;
   opacity: 0.95;
-  filter: none;
+  filter: grayscale(1);
   /* drops the white boxes some logo files have baked in */
   mix-blend-mode: multiply;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
@@ -1135,15 +1135,6 @@ body.weard-loading {
 .weard-logo-carousel__card:has(.weard-logo-carousel__label) .weard-logo-carousel__logo { max-height: 30px; width: auto; }
 .weard-logo-carousel__label { color: #111827; font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em; }
 
-/* Static page content written by scripts/generate-seo-pages.mjs; shown only until React starts. */
-.seo-fallback { max-width: 48rem; margin: 0 auto; padding: 2rem 1rem; font-family: system-ui, sans-serif; line-height: 1.6; color: #171717; }
-.seo-fallback nav, .seo-fallback footer { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .9rem; }
-.seo-fallback main { margin: 2rem 0; }
-.seo-fallback h1 { font-size: 2rem; font-weight: 800; margin-bottom: 1rem; }
-.seo-fallback h2 { font-size: 1.25rem; font-weight: 700; margin: 1.5rem 0 .5rem; }
-.seo-fallback p, .seo-fallback li { margin-bottom: .5rem; }
-.seo-fallback a { text-decoration: underline; }
-
 /* ===== Home: roster reach numbers ===== */
 .roster-reach { margin-top: 1.75rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; width: 100%; max-width: 44rem; }
 .roster-reach > div { display: flex; flex-direction: column-reverse; gap: .25rem; padding: .9rem .75rem; border: 1px solid rgb(229 229 229); border-radius: 1.1rem; background: rgba(255,255,255,.8); box-shadow: 0 10px 30px -24px rgba(15,23,42,.5); }
@@ -1202,3 +1193,25 @@ body.weard-loading {
 .asiancy-shell:lang(ko) { word-break: keep-all; }
 .asiancy-shell:lang(ja), .asiancy-shell:lang(zh) { line-break: strict; }
 .asiancy-shell:lang(th) :is(h2, h3, .asiancy-cta p) { line-height: 1.35; }
+
+/* Chinese display headings need more room for glyphs and natural line breaks. */
+html[lang="zh-Hans"] .about-hero h1,
+html[lang="zh-Hant"] .about-hero h1 {
+  font-size: clamp(2.75rem, 7vw, 6.5rem);
+  line-height: 1.02;
+  letter-spacing: -.045em;
+}
+html[lang="zh-Hans"] .about-hero h1 em,
+html[lang="zh-Hant"] .about-hero h1 em { white-space: normal; }
+html[lang="zh-Hans"] .contact-page h1,
+html[lang="zh-Hant"] .contact-page h1 {
+  font-size: clamp(2.5rem, 5vw, 4.75rem);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+@media (max-width: 720px) {
+  html[lang="zh-Hans"] .about-hero h1,
+  html[lang="zh-Hant"] .about-hero h1 { font-size: clamp(2.35rem, 11vw, 4rem); }
+  html[lang="zh-Hans"] .contact-page h1,
+  html[lang="zh-Hant"] .contact-page h1 { font-size: clamp(2.25rem, 10vw, 3.5rem); }
+}

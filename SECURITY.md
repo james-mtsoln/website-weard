@@ -8,7 +8,7 @@ The contact endpoint accepts only same-origin POST requests, validates and allow
 
 ## Secrets and environment
 
-EmailJS configuration is server-only. Copy `.env.example` locally or configure the variables in Vercel, never use a `VITE_` prefix, and rotate any value that was ever committed or exposed in a client bundle. The private EmailJS key is required by the endpoint. Environment files are ignored except `.env.example`.
+EmailJS configuration is server-only. Copy `.env.example` locally or configure the variables in Vercel, never use a `NEXT_PUBLIC_` prefix, and rotate any value that was ever committed or exposed in a client bundle. The private EmailJS key is required by the endpoint. Environment files are ignored except `.env.example`.
 
 Before each release, run a dedicated history-aware secret scanner such as `gitleaks git .`; the repository's tracked files and Git history were also reviewed with pattern searches during this audit. Enable provider-side secret scanning and rotate credentials rather than merely deleting leaked values.
 

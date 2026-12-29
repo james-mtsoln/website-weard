@@ -1,6 +1,6 @@
 // Asiancy page copy in every language we offer. English is the source; the others are
 // translations of it. Each language gets its own address (e.g. /th/asiancy) so Google can list
-// it for searches in that language; scripts/generate-seo-pages.mjs builds those pages too.
+// it for searches in that language; Next.js renders the content and metadata on the server.
 //
 // To change wording: edit the English, then update the same key in each language.
 

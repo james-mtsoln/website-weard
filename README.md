@@ -1,46 +1,125 @@
-# WEARD Site (Vite + React + Tailwind)
+# WEARD Site — Next.js SSR
+
+WEARD Management's website, migrated from Vite/React to **Next.js 16 App Router with server-side rendering**. The existing visual system, creator media, animations, responsive layouts, shortlist, forms and interactions are retained.
 
 ## Run locally
+
 ```bash
 npm install
 npm run dev
 ```
 
-## Build
+Open http://localhost:3000.
+
+## Production
+
 ```bash
 npm run build
+npm start
 ```
 
-This outputs a static site to `dist/` suitable for Namecheap shared hosting (cPanel) or any static host.
+This is an SSR application, not a static `dist/` export. Deploy it to Vercel or a Node.js host that supports Next.js. Namecheap/cPanel static hosting and GitHub Pages are not suitable unless an external Next.js server is used.
 
-The build includes routing fallbacks for the supported deployment targets:
+GitHub Actions runs regression tests and a production build; it no longer deploys GitHub Pages. Connect the repository to Vercel or your Node.js deployment pipeline for releases.
 
-- Apache/Namecheap uses the generated `dist/.htaccess` file.
-- Netlify-style hosts use the generated `dist/_redirects` file.
-- Vercel uses the rewrite in `vercel.json`.
-- GitHub Pages uses the generated `dist/404.html` redirect shim together with the route-restoration script in `index.html`.
+## Architecture
 
-When uploading the `dist/` directory manually, make sure hidden files are included so `.htaccess` reaches the site root. This allows direct visits and refreshes on routes such as `/about`, `/roster`, and creator profiles instead of returning a server 404.
+- `src/app/[[...slug]]/page.jsx` — server route resolution, SSR entry point and per-request metadata.
+- `src/weard/App.jsx` — existing interactive UI, kept intact to minimise visual and behavioural drift.
+- `src/weard/routes.js` — shared public route map and canonical route resolution.
+- `src/i18n/` — locale configuration and message loading through `next-intl`.
+- `src/i18n/T.jsx` — SSR-safe translated text renderer; adds no wrapper DOM.
+- `src/i18n/translations/` — Simplified and Traditional Chinese content catalogs.
+- `src/seo/` — page metadata and JSON-LD structured data.
+- `src/app/api/contact/route.js` — Next.js contact API; validation and EmailJS delivery remain server-only.
+- `src/server/contact.js` — shared contact handler used by the API and regression tests.
 
-## Configure live roster
-Create a `.env` file with:
+All public pages are server rendered. Browser hydration adds animation, video, menu, filtering, shortlist, consent and form behaviour. Unknown pages return HTTP 404, and retired/typo URLs use permanent redirects.
+
+## Internationalisation
+
+Full-site Chinese versions are available alongside the unprefixed English site:
+
+- `/` — English (default)
+- `/zh-hans` and `/zh-hans/<page>` — Simplified Chinese
+- `/zh-hant` and `/zh-hant/<page>` — Traditional Chinese
+
+Chinese localisation covers navigation, home, about, roster filters, creator profiles and biographies, shortlists, contact forms, validation messages, cookie/privacy content and website terms. Creator names, brand names, social handles and statistics remain consistent across locales.
+
+Existing Asiancy URLs are preserved:
+
+- `/asiancy` — English (default)
+- `/zh-hans/asiancy` — Simplified Chinese
+- `/zh-hant/asiancy` — Traditional Chinese
+- `/th/asiancy` — Thai
+- `/ja/asiancy` — Japanese
+- `/ko/asiancy` — Korean
+
+The HTML `lang`, translated content, canonical URL, Open Graph locale and `hreflang` cluster are rendered on the server. Internal links remain within the selected Chinese locale; Thai, Japanese and Korean remain specific to Asiancy.
+
+To extend translations:
+
+1. Add shared navigation/footer messages in `src/i18n/messages.js`.
+2. Add page, creator, contact or legal copy to the matching catalog in `src/i18n/translations/`; English source text is the lookup key.
+3. Update Asiancy copy in `src/weard/asiancy-i18n.js` when that service page changes.
+4. New Asiancy-only locales use `ASIANCY_LANGS`. New full-site locales also require `SITE_LOCALES` and route/metadata configuration.
+
+## SEO and generative-engine discovery
+
+- Full page content is present in SSR HTML; no crawler-only fallback DOM is used.
+- Route-specific titles, descriptions, canonicals, robots, Open Graph and Twitter cards.
+- Creator `ProfilePage`, `Person` and breadcrumb schema; roster `CollectionPage`/`ItemList`; organisation, website, service and Asiancy FAQ schema.
+- Dynamic `/sitemap.xml` and `/robots.txt`.
+- `/llms.txt` and `/llms-full.txt` provide concise, source-controlled entity and service references for AI crawlers.
+- Old SEO URLs permanently redirect to the relevant live page.
+
+These measures improve machine readability and eligibility for discovery; they do not guarantee rankings or citations.
+
+## Environment
+
+Copy `.env.example` to `.env.local` and configure only the delivery mode you use.
+
+### Next.js contact API with EmailJS
+
+```dotenv
+EMAILJS_SERVICE_ID=
+EMAILJS_BRAND_TEMPLATE_ID=
+EMAILJS_TALENT_TEMPLATE_ID=
+EMAILJS_PUBLIC_KEY=
+EMAILJS_PRIVATE_KEY=
 ```
-VITE_SHEET_URL=https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?output=csv
+
+These values are server-only. Never expose them with `NEXT_PUBLIC_`.
+
+### Public Formspree endpoint
+
+```dotenv
+NEXT_PUBLIC_FORMSPREE_ENDPOINT=https://formspree.io/f/YOUR_FORM_ID
 ```
 
-## Contact forms
-GitHub Pages builds set `VITE_CONTACT_MODE=mailto`: forms prepare an email draft that the visitor must send. Screenshots must be attached manually. For other static hosts, set the same variable at build time.
+This endpoint is public by design. Screenshot attachments require a Formspree plan that supports file uploads. Verify actual inbox delivery after activation.
 
-Server-backed deployments leave this variable unset and must serve `api/contact.js` (for example, on Vercel) with the server-only EmailJS variables listed in `.env.example`. A failed API request preserves the form and explains how to contact us by email.
+### Email handoff
 
-Run contact validation regression checks with `node --test scripts/contact.test.mjs`.
+```dotenv
+NEXT_PUBLIC_CONTACT_MODE=mailto
+```
 
-### Automatic delivery on GitHub Pages
-Create a Formspree form, verify its recipient email, and add its public `https://formspree.io/f/<id>` endpoint as the GitHub Actions repository variable `VITE_FORMSPREE_ENDPOINT`. Re-run the deployment after setting it. The endpoint is public and is embedded in the site. It overrides mailto mode; no EmailJS credentials or Vercel account are needed for this option. Set the same variable in `.env.local` for local testing. Never put private account credentials in a VITE variable.
+The visitor's email app opens a draft; the site does not claim the message was sent. Screenshots must be attached manually.
 
-Screenshot attachments are sent as multipart uploads and require a Formspree plan supporting file uploads. Confirm the plan before enabling this workflow for talent attachments. A failed request preserves the form and explains how to contact us by email. Verify inbox delivery after activation; do not treat a mocked browser response as proof of email delivery.
+## Verification
 
-Video files used for looping previews are limited to 12 seconds, 480px width, 24fps, muted H.264 with fast-start metadata. Original footage remains recoverable from Git history. The blocking opening loader has been removed; roster videos load on hover or keyboard focus and do not automatically play on touch devices.
+```bash
+npm test
+npm run build
+npm run test:ssr
+npm run test:browser
+```
 
-### Browser checks
-Run `npm test` for contact regression tests. Run `npm run test:browser` with Chromium installed (`CHROMIUM_PATH` overrides `/usr/bin/chromium`). The browser suite starts its own Vite server on port 5180, mocks Formspree so no email is sent, checks mobile keyboard navigation, required fields, success/failure states, creator navigation, and accessibility/overflow at 390px and 1280px. Accessibility injection bypasses CSP only in the audit browser context; interaction checks use the actual CSP.
+`npm test` covers contact validation, English/Chinese route resolution, canonical URLs, hreflang and translated social metadata. `npm run test:ssr` starts the production build and verifies raw SSR HTML, Chinese creator/form/legal content, status codes, redirects, structured data and crawler files. The browser suite checks mobile keyboard navigation, required fields, mocked success/failure states, creator navigation, English/Chinese accessibility and horizontal overflow at 390px and 1280px. It mocks Formspree and never sends email.
+
+Install Chromium or set `CHROMIUM_PATH` to an existing Chromium/Chrome executable before running the browser suite.
+
+## Media maintenance
+
+Existing scripts remain available for share cards, video posters and roster statistics. Video previews retain the original performance behaviour: no automatic video requests on touch roster cards, reduced-motion/save-data respect, and hover/focus loading on supported devices.

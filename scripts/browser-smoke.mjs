@@ -2,11 +2,11 @@ import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5180','--strictPort'],{env:{...process.env,VITE_FORMSPREE_ENDPOINT:'https://formspree.io/f/testform'},stdio:'ignore'});
+const server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','5180'],{env:{...process.env,NEXT_PUBLIC_FORMSPREE_ENDPOINT:'https://formspree.io/f/testform'},stdio:'ignore'});
 let browser;
 try {
 let ready=false;
-for(let i=0;i<100;i++){
+for(let i=0;i<300;i++){
  if(server.exitCode !== null) throw new Error('Test server exited; check that port 5180 is available.');
  try{if((await fetch('http://127.0.0.1:5180')).ok){ready=true;break;}}catch{}
  await new Promise(r=>setTimeout(r,100));
@@ -18,7 +18,7 @@ const page=await context.newPage();let sent=0;let fail=false;
 await page.route('https://formspree.io/**',async r=>{sent++;assert(r.request().postData().includes('Test Brand'));assert(r.request().postData().includes('test@example.test'));await r.fulfill({status:fail?422:200,contentType:'application/json',body:JSON.stringify(fail?{errors:[{message:'Unavailable'}]}:{ok:true})});});
 await page.goto('http://127.0.0.1:5180/contact');
 const menu=page.getByRole('button',{name:'Open menu',exact:true});await menu.click();await page.waitForTimeout(350);assert.equal(await page.getByRole('button',{name:'Close menu',exact:true}).evaluate(e=>e===document.activeElement),true);
-await page.keyboard.press('Shift+Tab');assert.equal(await page.getByRole('dialog').getByText('Start a Campaign',{exact:true}).evaluate(e=>e===document.activeElement),true);await page.keyboard.press('Tab');assert.equal(await page.getByRole('button',{name:'Close menu',exact:true}).evaluate(e=>e===document.activeElement),true);
+await page.keyboard.press('Shift+Tab');assert.equal(await page.getByRole('dialog').getByRole('link',{name:'繁體中文',exact:true}).evaluate(e=>e===document.activeElement),true);await page.keyboard.press('Tab');assert.equal(await page.getByRole('button',{name:'Close menu',exact:true}).evaluate(e=>e===document.activeElement),true);
 await page.keyboard.press('Escape');await page.waitForTimeout(400);assert.equal(await menu.evaluate(e=>e===document.activeElement),true);console.log('PASS mobile menu focus entry, wrap, Escape and restoration');
 await page.getByRole('button',{name:'Send Brief',exact:true}).click();assert.equal(sent,0);assert(await page.locator('input:invalid').count()>0);console.log('PASS empty form blocked without network request');
 await page.locator('input[name="brand"]').fill('Test Brand');await page.locator('input[name="email"]').fill('test@example.test');await page.locator('textarea[name="outline"]').fill('A test brief that must never send real email');await page.getByRole('button',{name:'Send Brief',exact:true}).click();await page.getByRole('status').filter({hasText:'Submission completed.'}).waitFor();assert.equal(sent,1);console.log('PASS multipart Formspree submission and announced success (mocked; no email sent)');
@@ -28,7 +28,7 @@ for(const width of [390,1280]) {
  const auditContext=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce',bypassCSP:true});
  const auditPage=await auditContext.newPage();
  await auditPage.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
- for(const route of ['/','/roster','/creators/alissa-eady','/contact']) {
+ for(const route of ['/','/roster','/creators/alissa-eady','/contact','/zh-hans/','/zh-hant/about','/zh-hans/contact']) {
   await auditPage.goto('http://127.0.0.1:5180'+route);
   await auditPage.waitForTimeout(2300);
   assert.equal(await auditPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

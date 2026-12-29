@@ -1,30 +1,32 @@
 {
   "name": "weard-site",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build && node scripts/generate-seo-pages.mjs",
-    "preview": "vite preview",
-    "test": "node --test scripts/contact.test.mjs",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "preview": "next start",
+    "test": "node --test scripts/contact.test.mjs scripts/routes.test.mjs scripts/seo.test.mjs",
+    "test:ssr": "node scripts/ssr-smoke.mjs",
     "test:browser": "node scripts/browser-smoke.mjs"
   },
   "dependencies": {
-    "framer-motion": "^11.18.2",
+    "framer-motion": "^15.0.3",
     "lucide-react": "^0.456.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "next": "^16.5.3",
+    "next-intl": "^4.17.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
-    "@types/react": "^18.3.23",
-    "@types/react-dom": "^18.3.7",
-    "@vitejs/plugin-react": "^4.7.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "playwright-core": "^1.64.1",
     "postcss": "^8.5.6",
-    "tailwindcss": "^3.4.17",
-    "vite": "^7.1.3"
+    "tailwindcss": "^3.4.17"
   }
 }
